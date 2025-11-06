@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movimentos Negros: Linha do Tempo da Igualdade</title>
+    
+    <!-- Carrega o Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carrega ícones Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Carrega Tone.js para geração de áudio/música (não requer arquivos externos) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+    
+    <!-- Configuração de fonte Roboto (mais sóbria) e estilos limpos -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap');
+        
+        /* Estilos CSS gerais para o design (Design SÓBRIO, DARK e SEM BRILHOS) */
+        :root {
+            font-family: 'Roboto', sans-serif; /* NOVA FONTE PRINCIPAL */
+        }
+
+        body {
+            background-color: #1a1a1a; /* Fundo escuro */
+            color: #e0e0e0;
+            /* Removendo brilhos e gradientes excessivos */
+            background-image: none; 
+            background-size: auto;
+            animation: none;
+        }
+
+        /* Removendo a animação de fundo */
+        @keyframes background-shift {
+            from { background-position: 0% 0%; }
+            to { background-position: 100% 100%; }
+        }
+
+        /* Estilos da Linha */
+        .timeline-line {
+            position: absolute;
+            left: 50%;
+            width: 2px;
+            background-color: #ef4444; /* Linha Vermelha */
+            transform: translateX(-50%);
+            z-index: 1;
+        }
+
+        /* Estilos dos Círculos de Ícone */
+        .timeline-icon-circle {
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            /* REMOVENDO BRILHOS DE SOMBRA DO CÍRCULO */
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.4); 
+            flex-shrink: 0;
+            transition: transform 0.3s ease;
+        }
+
+        .timeline-icon-circle:hover {
+            transform: scale(1.1);
+        }
+
+        /* Classes de cores para os círculos */
+        .color-1 { background-color: #eab308; } 
+        .color-2 { background-color: #ef4444; } 
+        .color-3 { background-color: #ec4899; } 
+        .color-4 { background-color: #f97316; } 
+        .color-5 { background-color: #0ea5e9; } 
+        .color-6 { background-color: #22c55e; } 
+        
+        /* Estilos da Caixa de Conteúdo */
+        .timeline-content-box {
+            background-color: #262626; 
+            border: 1px solid #4a4a4a;
+            border-radius: 0.5rem;
+            padding: 1.25rem;
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); /* Sombra mais discreta */
+            cursor: pointer; 
+        }
+
+        .timeline-content-box:hover {
+            border-color: #ef4444;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.2); /* Efeito de foco sutil */
+            transform: translateY(-1px);
+        }
+
+        /* Estilo da Imagem */
+        .media-image {
+            width: 100%;
+            height: auto;
+            object-fit: cover;
+            border: 2px solid #ef4444; 
+            transition: transform 0.3s;
+        }
+
+        .media-image:hover {
+            transform: scale(1.01);
+        }
+
+        /* Classes para o conteúdo expansível (mantendo a animação suave) */
+        .hidden-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.3s ease-out;
+            opacity: 0;
+            padding-top: 0;
+        }
+
+        .visible-content {
+            max-height: 800px; 
+            opacity: 1;
+            padding-top: 1rem;
+            transition: max-height 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.8s ease-in;
+        }
+        
+        /* ================================================= */
+        /* === CONFIGURAÇÃO MOBILE (CORREÇÃO DE LAYOUT) === */
+        /* ================================================= */
+        @media (max-width: 767px) {
+            /* Fixa a linha da timeline na esquerda */
+            .timeline-line {
+                left: 1.75rem; 
+            }
+            /* Garante que o item da timeline use o espaço da esquerda */
+            .timeline-item {
+                flex-direction: row;
+                align-items: flex-start;
+                padding-left: 3.5rem; /* Espaço para o círculo na esquerda */
+            }
+            /* Posiciona o círculo de ícone no local da linha vertical */
+            .timeline-icon-circle {
+                position: absolute;
+                left: 0;
+                top: 0;
+            }
+            /* A caixa de conteúdo ocupa o restante da largura */
+            .timeline-content-box {
+                width: calc(100% - 3.5rem - 1rem); /* 100% - tamanho do círculo - margem */
+                margin-left: 1rem; /* Afasta da linha/círculo */
+            }
+            /* Esconde os conectores horizontais no mobile */
+            .timeline-connector {
+                display: none;
+            }
+            /* Ajuste o padding do corpo e container principal para evitar cortes */
+            .container-mobile-padding {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+            /* Força a centralização do texto do cabeçalho no mobile */
+            .header-text-center {
+                text-align: center;
+            }
+        }
+
+        /* ======================================= */
+        /* === ESTILOS PARA A TELA DE ABERTURA === */
+        /* ======================================= */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #0d0d0d; /* Fundo bem escuro */
+            z-index: 1000; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease-out; /* Transição para sumir */
+            cursor: pointer;
+            overflow: hidden; 
+        }
+
+        /* Estilo para o Círculo de Transição (Wipe Effect) */
+        #splash-cta-circle {
+            position: absolute;
+            width: 50px; /* Começa menor */
+            height: 50px;
+            border-radius: 50%;
+            background-color: #ef4444; /* Cor que irá "limpar" a tela */
+            left: 50%;
+            top: 50%; /* Centralizado no meio da tela */
+            transform: translate(-50%, -50%) scale(1);
+            /* Transição rápida e dramática para cobrir a tela */
+            transition: transform 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55); 
+            pointer-events: none; 
+            z-index: 1; 
+        }
+
+        /* Classe JS para ativar a animação de Wipe (Escala gigante) */
+        .circle-wipe-active {
+            transform: translate(-50%, -50%) scale(50); 
+        }
+
+        /* Estilo para a Seta (Nova Adição) */
+        #splash-arrow {
+            position: relative; /* Para ficar acima do círculo (z-index 2) */
+            z-index: 2;
+            color: white; 
+            margin-bottom: 20px; 
+            top: -100px; /* Posiciona acima do círculo */
+            transition: opacity 0.3s ease-in;
+        }
+
+        /* Animação: Pulso da Seta para indicar o toque */
+        @keyframes pulse-arrow {
+            0% { transform: translateY(-5px); opacity: 0.8; }
+            50% { transform: translateY(0px); opacity: 1; }
+            100% { transform: translateY(-5px); opacity: 0.8; }
+        }
+
+        /* Aplica a animação no ícone da seta */
+        .animate-pulse-arrow {
+            animation: pulse-arrow 1.5s infinite ease-in-out;
+        }
+
+        /* Estilo para o Texto de Ação (abaixo da bola) */
+        #splash-text {
+            position: relative; /* Para ficar acima do círculo (z-index 2) */
+            z-index: 2; 
+            margin-top: 150px; /* Desloca para baixo (ajustar conforme o tamanho da bola) */
+            font-family: Arial, sans-serif; /* FONTE ESPECIFICADA: Arial */
+            font-size: 12pt; /* TAMANHO ESPECIFICADO: 12pt */
+            color: white;
+            opacity: 1;
+            transition: opacity 0.3s ease-in;
+        }
+
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ============================================= -->
+    <!-- ========== TELA DE ABERTURA (SPLASH) ========== -->
+    <!-- ============================================= -->
+    <!-- O click inicia o áudio de transição e a música ambiente -->
+    <div id="splash-screen" onclick="startTimeline()">
+        
+        <!-- Seta que pulsa para indicar o clique -->
+        <div id="splash-arrow" class="text-4xl text-white">
+            <i class="fas fa-arrow-down animate-pulse-arrow"></i>
+        </div>
+
+        <!-- Círculo que irá se expandir (Wipe Effect) -->
+        <div id="splash-cta-circle"></div>
+
+        <!-- Texto de Ação (Abaixo do Círculo) -->
+        <div id="splash-text">
+            COMECE A VIAGEM
+        </div> 
+    </div>
+    
+    <!-- ============================================= -->
+    <!-- ============ CONTEÚDO PRINCIPAL ============= -->
+    <!-- ============================================= -->
+
+    <script>
+        let isTimelineActive = false;
+        let ambientMusicComponents = null;
+
+        // Função para configurar e iniciar a música de fundo (Ambient Music)
+        function startAmbientMusic() {
+            // Se já estiver ativa, não faça nada
+            if (ambientMusicComponents) return;
+
+            // 1. Setup de um PolySynth suave (simulando um pad ou piano lento)
+            const ambientSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: "sine" },
+                envelope: { attack: 4, decay: 0.5, sustain: 0.5, release: 8 } // Ataque e release longos
+            }).toDestination();
+            ambientSynth.volume.value = -18; // Volume bem baixo (ambiente)
+
+            Tone.Transport.bpm.value = 50; // Tempo lento
+
+            // Progressão de acordes reflexiva (Exemplo: Am - G - C - F)
+            const chords = [
+                ["A3", "C4", "E4"], // Am
+                ["G3", "B3", "D4"], // G
+                ["C4", "E4", "G4"], // C
+                ["F3", "A3", "C4"]  // F
+            ];
+
+            let chordIndex = 0;
+            // Loop que toca um novo acorde a cada 4 compassos
+            const chordLoop = new Tone.Loop(time => {
+                const chord = chords[chordIndex % chords.length];
+                // Toca e segura o acorde por 4 compassos (1m, que é uma medida inteira)
+                ambientSynth.triggerAttackRelease(chord, "4m", time);
+                chordIndex++;
+            }, "4m").start(0); 
+
+            // Inicia o transporte do Tone
+            Tone.Transport.start();
+            ambientMusicComponents = { ambientSynth, chordLoop };
+        }
+
+        // Função para tocar um som curto de transição (feedback do clique)
+        function playClickSound() {
+            const clickSynth = new Tone.NoiseSynth({
+                noise: { type: "pink" },
+                envelope: { attack: 0.005, decay: 0.5, sustain: 0.0 }
+            }).toDestination();
+            clickSynth.volume.value = -15; // Volume moderado
+            clickSynth.triggerAttackRelease("4n");
+        }
+
+        // Função que controla o início da Linha do Tempo e a transição
+        async function startTimeline() {
+            // Evita cliques múltiplos
+            if (isTimelineActive) return; 
+            isTimelineActive = true;
+
+            const splashScreen = document.getElementById('splash-screen');
+            const ctaCircle = document.getElementById('splash-cta-circle');
+            const splashText = document.getElementById('splash-text');
+            const splashArrow = document.getElementById('splash-arrow'); 
+            
+            // 1. Inicia o contexto de áudio
+            await Tone.start();
+            playClickSound(); // Toca o som de transição imediatamente
+
+            // 2. Esconde o texto e a seta
+            if (splashText) {
+                splashText.style.opacity = '0';
+            }
+            if (splashArrow) {
+                splashArrow.style.opacity = '0'; 
+            }
+
+            // 3. Inicia a animação de expansão do círculo (Wipe Effect)
+            if (ctaCircle) {
+                ctaCircle.classList.add('circle-wipe-active');
+            }
+
+            // 4. Inicia a música ambiente e revela o conteúdo após a transição (800ms)
+            setTimeout(() => {
+                // Inicia a música de fundo aqui, após o efeito visual
+                startAmbientMusic();
+
+                // Esconde a tela de splash e revela o conteúdo principal
+                splashScreen.style.opacity = '0';
+                document.getElementById('main-content').style.opacity = '1';
+                
+                // Remove o elemento do DOM após a transição de opacidade
+                setTimeout(() => {
+                    splashScreen.remove();
+                }, 500); 
+                
+            }, 800); 
+        }
+
+        /* ==================================================================== */
+        /* ================== COMEÇO DOS DADOS (EDITAR AQUI) ================== */
+        /* ==================================================================== */
+        // CADA OBJETO ABAIXO REPRESENTA UM EVENTO NA LINHA DO TEMPO.
+        const timelineData = [
+            // Os dados da linha do tempo permanecem inalterados
+            { 
+                year: "1695", era: "I. Primeiros Atos de Resistência", title: "Morte de Zumbi dos Palmares", local: "Brasil (Alagoas)", 
+                description: "Líder do Quilombo dos Palmares, maior símbolo de resistência à escravidão. Sua morte em 20 de Novembro tornou-se o Dia da Consciência Negra no Brasil.", 
+                icon: "fa-fist-raised",
+                mediaUrl: "uploaded:1000029002.jpg-f6e0a1ad-4466-429f-b482-ea2b1439fd21",
+                mediaAlt: "[Imagem de Zumbi dos Palmares e a Resistência Negra]"
+            },
+            { 
+                year: "1804", era: "I. Primeiros Atos de Resistência", title: "Independência do Haiti", local: "Haiti", 
+                description: "Primeira e única nação estabelecida como resultado de uma revolta bem-sucedida de escravizados, tornando-se a primeira república negra do mundo.", 
+                icon: "fa-flag",
+                mediaUrl: "uploaded:1000029003.jpg-ecbf3f5a-36e4-4bfb-934e-fba59e7f51ec",
+                mediaAlt: "[Imagem da Revolução Haitiana]"
+            },
+            { 
+                year: "1835", era: "I. Primeiros Atos de Resistência", title: "Revolta dos Malês", local: "Brasil (Bahia)", 
+                description: "Um dos mais importantes levantes urbanos de escravizados, liderado por muçulmanos (Malês) em Salvador. Demonstrou a organização e a força da resistência negra.", 
+                icon: "fa-hand-peace",
+                mediaUrl: "uploaded:1000029005.jpg-30a92cd1-27c4-4ef9-a71e-fa94bd2caf80",
+                mediaAlt: "[Imagem da Revolta dos Malês na Bahia]"
+            },
+            { 
+                year: "1888", era: "I. Primeiros Atos de Resistência", title: "Lei Áurea", local: "Brasil", 
+                description: "Assinatura da lei que aboliu a escravidão no Brasil. No entanto, o ato não incluiu políticas de integração ou reparação, resultando na marginalização da população liberta.", 
+                icon: "fa-scroll",
+                mediaUrl: "uploaded:1000029006.jpg-b5bed524-9468-47b2-a321-2feb25832837",
+                mediaAlt: "[Imagem da Princesa Isabel assinando a Lei Áurea]"
+            },
+            { 
+                year: "1903", era: "II. Organização e Imprensa Negra", title: "\"The Souls of Black Folk\" (W.E.B. Du Bois)", local: "EUA", 
+                description: "Publicação seminal que introduziu conceitos-chave como a 'dupla consciência' e forneceu as bases intelectuais para o ativismo afro-americano moderno.", 
+                icon: "fa-book-open",
+                mediaUrl: "uploaded:1000029007.jpg-610c6a5b-c81f-4a2e-a711-40f59e2cbfee",
+                mediaAlt: "[Imagem de W.E.B. Du Bois em seu escritório]"
+            },
+            { 
+                year: "1931", era: "II. Organização e Imprensa Negra", title: "Frente Negra Brasileira (FNB)", local: "Brasil (São Paulo)", 
+                description: "Maior e mais importante organização política e social negra do Brasil na primeira metade do século XX, atuando em educação, cultura e assistência social.", 
+                icon: "fa-users",
+                mediaUrl: "uploaded:1000029010.jpg-bc2647ba-2862-4028-b021-c6ff1c6a6792",
+                mediaAlt: "[Imagem de reunião da Frente Negra Brasileira]"
+            },
+            { 
+                year: "1944", era: "II. Organização e Imprensa Negra", title: "Teatro Experimental do Negro (TEN)", local: "Brasil (Rio de Janeiro)", 
+                description: "Criado por Abdias do Nascimento, o TEN utilizou a arte e o teatro para denunciar o racismo, valorizar a cultura negra e formar atores e intelectuais negros.", 
+                icon: "fa-theater-masks",
+                mediaUrl: "uploaded:1000029011.jpg-2e5778a7-6da9-4b4d-9108-4e47ccf01f9b",
+                mediaAlt: "[Imagem de uma cena de teatro do TEN]"
+            },
+            { 
+                year: "1963", era: "III. Era dos Direitos Civis e Pan-Africanismo", title: "Marcha sobre Washington", local: "EUA", 
+                description: "Mais de 250 mil pessoas se reuniram, onde Martin Luther King Jr. proferiu seu icônico discurso 'Eu Tenho um Sonho' em defesa de empregos e liberdade.", 
+                icon: "fa-person-walking",
+                mediaUrl: "uploaded:1000029012.jpg-4544fa1b-496a-4fb2-86a0-f62af62cfd37",
+                mediaAlt: "[Imagem de Martin Luther King Jr. discursando na Marcha sobre Washington]"
+            },
+            { 
+                year: "1966", era: "III. Era dos Direitos Civis e Pan-Africanismo", title: "Partido dos Panteras Negras", local: "EUA", 
+                description: "Organização que adotou a autodefesa armada e o nacionalismo negro, focando na assistência social e no combate à brutalidade policial.", 
+                icon: "fa-shield-alt",
+                mediaUrl: "uploaded:1000029013.jpg-d6f9f2b9-da32-4010-985d-659f2c7e3d91",
+                mediaAlt: "[Imagem do símbolo do Partido dos Panteras Negras]"
+            },
+            { 
+                year: "1978", era: "III. Era dos Direitos Civis e Pan-Africanismo", title: "Movimento Negro Unificado (MNU)", local: "Brasil (São Paulo)", 
+                description: "Lançado em um ato público nas escadarias do Theatro Municipal, o MNU unificou as forças de ativistas e marcou o ressurgimento político do movimento negro pós-ditadura.", 
+                icon: "fa-handshake",
+                mediaUrl: "https://placehold.co/600x300/fca311/1a1a1a?text=MNU+%7C+RESURGIMENTO+POL%C3%8DTICO", 
+                mediaAlt: "[Imagem de ativistas na escadaria do Theatro Municipal de São Paulo, 1978]"
+            },
+            { 
+                year: "1989", era: "IV. Conquistas Legislativas e Luta Contemporânea", title: "Lei Caó (Lei 7.716)", local: "Brasil", 
+                description: "Lei que definiu o crime de racismo no Brasil como inafiançável e imprescritível, um marco na legislação antirracismo do país.", 
+                icon: "fa-gavel",
+                mediaUrl: "https://placehold.co/600x300/171717/3b82f6?text=LEI+CA%C3%93+%7C+RACISMO+%C3%89+CRIME",
+                mediaAlt: "[Imagem de símbolo de justiça e a Lei Caó]"
+            },
+            { 
+                year: "1994", era: "IV. Conquistas Legislativas e Luta Contemporânea", title: "Fim do Apartheid e Eleção de Nelson Mandela", local: "África do Sul", 
+                description: "Nelson Mandela, após décadas de prisão, torna-se o primeiro presidente negro da África do Sul, simbolizando o fim oficial do regime de segregação racial.", 
+                icon: "fa-crown",
+                mediaUrl: "https://placehold.co/600x300/087f08/bbf7d0?text=MANDELA+%7C+FIM+DO+APARTHEID",
+                mediaAlt: "[Imagem de Nelson Mandela após ser eleito presidente]"
+            },
+            { 
+                year: "2003", era: "IV. Conquistas Legislativas e Luta Contemporânea", title: "Lei 10.639 (Ensino de História Africana)", local: "Brasil", 
+                description: "Torna obrigatório o ensino da História e Cultura Afro-Brasileira e Africana nas escolas de educação básica, visando combater o racismo estrutural através da educação.", 
+                icon: "fa-school",
+                mediaUrl: "https://placehold.co/600x300/7c3aed/ede9fe?text=LEI+10.639+%7C+EDUCA%C3%87%C3%83O+AFRO",
+                mediaAlt: "[Imagem de livros e mapa da África representando a Lei 10.639]"
+            },
+            { 
+                year: "2013", era: "IV. Conquistas Legislativas e Luta Contemporânea", title: "Movimento Black Lives Matter (BLM)", local: "Global", 
+                description: "Surge nas redes sociais em resposta à absolvição do assassino de Trayvon Martin, tornando-se um movimento global que denuncia a violência policial e o racismo sistêmico.", 
+                icon: "fa-bullhorn",
+                mediaUrl: "https://placehold.co/600x300/171717/ef4444?text=BLACK+LIVES+MATTER+%7C+RESIST%C3%8ANCIA+DIGITAL",
+                mediaAlt: "[Imagem do símbolo do movimento Black Lives Matter]"
+            },
+            { 
+                year: "2023", era: "IV. Conquistas Legislativas e Luta Contemporânea", title: "20 de Novembro - Feriado Nacional", local: "Brasil", 
+                description: "O Dia Nacional de Zumbi e da Consciência Negra é finalmente instituído como feriado nacional por lei, consolidando a data como um marco de reflexão e luta.", 
+                icon: "fa-calendar-alt",
+                mediaUrl: "https://placehold.co/600x300/166534/bbf7d0?text=CONSCI%C3%8ANCIA+NEGRA+%7C+FERIADO",
+                mediaAlt: "[Imagem de calendário marcando o dia 20 de Novembro]"
+            },
+        ];
+
+        /* ==================================================================== */
+        /* === FIM DOS DADOS. AS FUNÇÕES ABAIXO NÃO PRECISAM SER EDITADAS. === */
+        /* ==================================================================== */
+
+        // Função para limpar o caminho do arquivo (retirando o prefixo "uploaded:")
+        function getMediaPath(url) {
+            return url.includes('placehold.co') ? url : url.replace('uploaded:', '');
+        }
+
+        // Função para agrupar dados por Era
+        function groupByEra(data) {
+            return data.reduce((acc, item) => {
+                const era = item.era;
+                if (!acc[era]) {
+                    acc[era] = [];
+                }
+                acc[era].push(item);
+                return acc;
+            }, {});
+        }
+
+        // Função para expandir/colapsar o conteúdo (descrição + imagem)
+        function toggleDescription(id, button) {
+            const content = document.getElementById(id);
+            const isVisible = content.classList.contains('visible-content');
+
+            // Implementa o efeito acordeão (fecha os outros itens quando um é aberto)
+            document.querySelectorAll('.visible-content').forEach(openContent => {
+                if (openContent.id !== id) {
+                    openContent.classList.remove('visible-content');
+                    openContent.classList.add('hidden-content');
+                    const parentBox = openContent.closest('.timeline-content-box');
+                    const btn = parentBox ? parentBox.querySelector('button') : null;
+                    if(btn) {
+                        btn.innerHTML = 'Ver mais <i class="fas fa-chevron-down text-xs ml-1 transition-transform duration-300"></i>';
+                    }
+                }
+            });
+
+            // Abre ou fecha o conteúdo atual
+            if (!isVisible) {
+                content.classList.remove('hidden-content');
+                content.classList.add('visible-content');
+                // Altera o ícone do botão para "Ver menos" (seta para cima)
+                button.innerHTML = 'Ver menos <i class="fas fa-chevron-up text-xs ml-1 transition-transform duration-300" style="transform: rotate(180deg);"></i>';
+            } else {
+                content.classList.remove('visible-content');
+                content.classList.add('hidden-content');
+                // Altera o ícone do botão para "Ver mais" (seta para baixo)
+                button.innerHTML = 'Ver mais <i class="fas fa-chevron-down text-xs ml-1 transition-transform duration-300"></i>';
+            }
+        }
+
+        // Função principal para renderizar a Linha do Tempo no HTML
+        function renderTimeline(data) {
+            const groupedData = groupByEra(data);
+            const timelineContainer = document.getElementById('timeline');
+            let html = '';
+            let colorIndex = 0;
+            const colors = ['color-1', 'color-2', 'color-3', 'color-4', 'color-5', 'color-6']; 
+
+            for (const era in groupedData) {
+                // Título da Era
+                html += `
+                    <h2 class="text-3xl font-extrabold text-red-500 mb-8 mt-16 border-b border-red-700/50 pb-2 uppercase tracking-wide text-center">
+                        ${era.split('. ')[1]}
+                    </h2>
+                `;
+
+                // Renderizar itens da Era
+                groupedData[era].forEach((item, index) => {
+                    const isEven = (colorIndex % 2 === 0); 
+                    const iconColorClass = colors[colorIndex % colors.length]; 
+                    
+                    // Prepara a URL da mídia para carregamento (limpa o prefixo "uploaded:")
+                    const mediaSrc = getMediaPath(item.mediaUrl);
+
+                    // Renderiza a parte da imagem/mídia
+                    const mediaHtml = `
+                        <div class="mt-4 border-t border-red-700/50 pt-4 media-container">
+                            <h4 class="font-semibold text-red-400 mb-2">Visualização/Mídia</h4>
+                            <!-- A tag <img> que usa o mediaUrl editável e o caminho corrigido (mediaSrc) -->
+                            <img class="media-image w-full h-auto object-cover rounded-md shadow-lg" 
+                                 src="${mediaSrc}" 
+                                 alt="${item.mediaAlt}" 
+                                 loading="lazy" 
+                                 onerror="this.onerror=null;this.src='https://placehold.co/600x300/374151/d1d5db?text=Falha+ao+Carregar+Sua+Imagem';" />
+                        </div>
+                    `;
+
+                    // Estrutura do Item da Linha do Tempo
+                    html += `
+                        <div class="timeline-item relative flex items-stretch w-full mb-8 md:mb-12">
+                            
+                            <!-- Conector Horizontal (Desktop) -->
+                            <div class="hidden md:block timeline-connector" style="width: calc(50% - 3.5rem/2 - 0.75rem); ${isEven ? 'right: calc(50% + 0.75rem);' : 'left: calc(50% + 0.75rem);'}"></div>
+
+                            <!-- Círculo do Ícone -->
+                            <div class="timeline-icon-circle ${iconColorClass} absolute md:relative md:left-1/2 md:-translate-x-1/2 z-10">
+                                <i class="fas ${item.icon}"></i>
+                            </div>
+
+                            <!-- Conector Horizontal (Desktop) -->
+                            <div class="hidden md:block timeline-connector" style="width: calc(50% - 3.5rem/2 - 0.75rem); ${isEven ? 'left: calc(50% + 0.75rem);' : 'right: calc(50% + 0.75rem);'}"></div>
+
+                            <!-- Caixa de Conteúdo -->
+                            <div class="timeline-content-box w-full ${isEven ? 'md:w-1/2 md:pr-12 md:text-right' : 'md:w-1/2 md:pl-12 md:text-left'}">
+                                
+                                <!-- Seção do Título (Clicável para abrir) -->
+                                <div onclick="toggleDescription('desc-${item.year}-${index}', this.closest('.timeline-content-box').querySelector('button'))">
+                                    <span class="text-red-400 font-bold text-lg">${item.year}</span>
+                                    <h3 class="text-2xl font-bold mt-1 leading-snug">${item.title}</h3>
+                                    <p class="text-sm text-gray-400 mt-1">${item.local}</p>
+                                </div>
+
+                                <!-- Conteúdo Escondido/Interativo (Descrição + Mídia) -->
+                                <div class="hidden-content text-gray-300 mt-2" id="desc-${item.year}-${index}">
+                                    <p>${item.description}</p>
+                                    ${mediaHtml}
+                                </div>
+                                
+                                <!-- Botão de Toggle (expande/fecha) -->
+                                <button type="button" 
+                                        onclick="toggleDescription('desc-${item.year}-${index}', this)"
+                                        class="mt-3 text-red-400 hover:text-red-300 text-sm font-semibold focus:outline-none">
+                                    Ver mais <i class="fas fa-chevron-down text-xs ml-1 transition-transform duration-300"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    colorIndex++; 
+                });
+            }
+
+            timelineContainer.innerHTML = html;
+        }
+
+        /* Lógica para animação de itens na visualização (Intersection Observer) */
+        const observerCallback = (entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target); 
+                }
+            });
+        };
+
+        const observer = new IntersectionObserver(observerCallback, {
+            root: null, 
+            rootMargin: '0px',
+            threshold: 0.2 
+        });
+
+        function observeTimelineItems() {
+            const items = document.querySelectorAll('.timeline-item');
+            items.forEach(item => {
+                observer.observe(item);
+            });
+        }
+
+        window.onload = function() {
+            renderTimeline(timelineData);
+            observeTimelineItems(); 
+            
+            // Oculta o conteúdo principal inicialmente para que o splash apareça primeiro
+            document.getElementById('main-content').style.opacity = '0';
+        };
+    </script>
+    
+    <!-- Estrutura HTML principal -->
+    <div id="main-content" class="flex-grow max-w-5xl mx-auto w-full transition-opacity duration-1000 container-mobile-padding">
+        
+        <!-- Cabeçalho do Projeto -->
+        <header class="header-text-center mb-12 mt-8 md:mt-16">
+            <h1 class="text-5xl md:text-7xl font-black tracking-tight text-white mb-4 leading-tight">
+                <span class="text-red-500">RESISTÊNCIA</span> NEGRA
+            </h1>
+            <p class="text-xl md:text-2xl text-gray-400 italic">Linha do Tempo Global e Brasileira pela Igualdade</p>
+            <div class="border-b border-red-700/50 mt-6 w-1/3 mx-auto"></div>
+        </header>
+
+        <!-- NOVO RESUMO GERAL INTRODUTÓRIO -->
+        <div id="general-summary" class="bg-[#262626] border border-red-700/50 p-6 rounded-lg shadow-lg mb-12">
+            <h2 class="text-2xl font-bold text-red-400 mb-4 border-b border-red-700/50 pb-2">A Luta Contínua pela Dignidade</h2>
+            <p class="text-lg text-gray-300 leading-relaxed">
+                A história dos Movimentos Negros é uma narrativa contínua de resistência, organização e busca por dignidade, que se estende por séculos e por diversos continentes. Ela se inicia com a resistência direta à escravidão, manifestada em quilombos como Palmares e em revoltas históricas. Após a abolição, a luta se transforma, focando na integração social, no combate à marginalização e na valorização da identidade através de poderosas iniciativas culturais e de imprensa, como o Teatro Experimental do Negro (TEN). O século XX é marcado pela articulação global, especialmente com a Era dos Direitos Civis nos EUA e o Pan-Africanismo, culminando em importantes vitórias legislativas e na luta por representatividade e equidade plena que persiste até hoje.
+            </p>
+        </div>
+        <!-- FIM DO NOVO RESUMO GERAL INTRODUTÓRIO -->
+
+        <!-- Container da Linha do Tempo -->
+        <div id="timeline-wrapper" class="relative">
+            <!-- Linha vertical central -->
+            <div class="timeline-line h-full"></div>
+            
+            <!-- Div onde o conteúdo será injetado pelo JS -->
+            <div id="timeline" class="relative z-10">
+                <p class="text-center text-gray-500">Carregando dados...</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Rodapé (Footer) com Créditos -->
+    <footer class="mt-20 p-8 bg-[#262626] border-t border-red-700/50 text-center shadow-inner">
+        <div class="max-w-5xl mx-auto text-gray-400 text-sm">
+            <!-- Título da Instituição -->
+            <p class="text-lg font-bold text-red-400 mb-4">
+                COLÉGIO SANTA MARIA - NOVA SUÍÇA
+            </p>
+            
+            <!-- Desenvolvedor Principal (Ana Clara) -->
+            <div class="mb-4">
+                <i class="fas fa-code text-red-500 mr-2"></i> 
+                <span class="font-semibold text-white">Site criado por:</span> Ana Clara Inocêncio Maximiano
+            </div>
+
+            <!-- Equipe de Pesquisa/Integrantes -->
+            <div class="text-center md:flex md:justify-center md:space-x-6">
+                <p class="mb-2 md:mb-0">
+                    <i class="fas fa-search text-red-500 mr-1"></i> 
+                    <span class="font-semibold text-white">Pesquisadora:</span> Julia Luiza Melo
+                </p>
+                <div class="hidden md:block text-red-700">|</div>
+                <p>
+                    <i class="fas fa-users text-red-500 mr-1"></i> 
+                    <span class="font-semibold text-white">Outras Integrantes:</span> Sophia Maria Costa, Célia, Camila
+                </p>
+            </div>
+
+            <!-- Direitos Autorais e Ano -->
+            <p class="mt-6 text-xs text-gray-600">
+                &copy; 2025 Projeto Educacional. Todos os direitos reservados.
+            </p>
+        </div>
+    </footer>
+
+</body>
+</html>
